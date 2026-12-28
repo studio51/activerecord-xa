@@ -5,35 +5,73 @@ Humans: this is also a fine quick-orientation read.
 
 ## Project
 
-- **Name:** activerecord-xa · **Type:** library · **License:** MIT
-- Two-phase commit across MySQL databases in Rails, using MySQL XA, with a durable decision log and crash recovery.
+- **Name:** activerecord-xa · **Type:** gem · **License:** MIT
+- Runs Active Record transactions on several MySQL databases as one, with XA two-phase commit, so every database commits or none does.
 
 ## Conventions (Studio51 standard)
 
-- **Commits:** Conventional Commits, e.g. `feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`.
-  Commits must be verified (signed); `main` rejects unverified commits.
-- **Branches:** `feature/…`, `fix/…`, `chore/…`. Never commit to `main`; open a
-  PR for every change, however small.
-- **Pull requests:** keep them atomic (one PR, one thing), give them a clear
-  description of what changed and why, and add a `CHANGELOG.md` entry for any
-  user-facing change.
+These apply to agents and humans alike. Where the **This repository** section
+at the end of this file says otherwise, it wins.
+
+### Where work lands
+
+- **Commit straight to the integration branch:** `develop` if this repo has
+  one, otherwise `main` (or `master`). No pull request and no pushed feature
+  branch for our own work.
+- **Local isolation is fine, leftovers are not.** A worktree or local branch
+  may hold work in progress; merge it into the integration branch with
+  `git merge` (never rebase or squash), push, and delete it.
+- **Pull requests are for Dependabot, outside contributors, and releases.**
+  They merge with a merge commit, never squash or rebase; the head branch is
+  deleted on merge.
+
+### Commits
+
+- **One author, the repo owner, signed.** Commit with the owner's git identity
+  and signing key exactly as configured. Never add a co-author of any kind: no
+  `Co-authored-by:` trailer (AI or human), no "Generated with …" line, no
+  `--author` override, no AI tool as author or committer. The same goes for
+  pull request descriptions.
+- **Signed and verified.** Never bypass signing (`--no-gpg-sign`,
+  `-c commit.gpgsign=false`). If signing fails, stop and fix it, or ask.
+- **Meaningful.** Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`,
+  `refactor:`, `test:`, `perf:`, `build:`, `ci:`), the subject naming the
+  change in the imperative and the body saying why, for example
+  `fix(auth): refresh expired tokens before retrying`. One logical change per
+  commit, each leaving the build green. Never `wip`, `fix stuff` or `address review`, and
+  no `fixup!` commits: history is never rewritten, so get the commit right
+  before you make it.
+- **Merge commits only.** Never squash, rebase, or force-push; bring in the
+  remote with `git pull --no-rebase`.
+- **Enforced:** `.githooks/commit-msg` checks every message (enable it once per
+  clone with `git config core.hooksPath .githooks`), the branches reject
+  unsigned commits, and CI re-checks every pushed commit.
+
+### Everything else
+
 - **Changelog:** add a line under **Unreleased** in `CHANGELOG.md` for any user-facing change.
 - **Secrets:** never commit credentials, `.env`, or keys.
-- **Authorship:** never set an AI tool as the git commit author or co-author,
-  and never add an AI `Co-Authored-By` trailer.
+- **Dependencies:** always the latest secure release. Never pin or bound a
+  version in `Gemfile`, a gemspec, `package.json`, `Package.swift` or
+  `pyproject.toml`; the committed lockfile holds exact versions and Dependabot
+  moves them.
+- **Deployment:** apps deploy on Railway, configured by `railway.json` and
+  environment variables; nothing persistent lives on the container's disk.
+- **Cloudflare & R2:** Cloudflare runs the domain, CDN and storage. Persistent
+  files go to this app's own R2 bucket, filed in a folder tree a person can
+  browse (`<area>/<owner>/<record>/<role>-<suffix>.<ext>`), never flat random
+  keys or catch-all folders: Studio51 mounts the buckets as a drive.
 - **Writing style:** never use em dashes; use a comma, or reword, instead.
 - **Agent files:** this file is the single source of truth for every agent;
   `CLAUDE.md` / `CURSOR.md` / `CODEX.md` are pointers holding only
   agent-specific instructions. Shared guidance goes here.
-- **README:** an exception to the standard, by the owner's choice. It is a
-  full, self-contained README (what the gem does, examples, guarantees,
-  limitations) and does not mention the Studio51 standard; the README
-  structure check is removed from `.github/workflows/standards.yml` for it.
-  Deeper material lives in `docs/`, each concern in its own file.
+- **README:** stays minimal. The **Navigation** section declares the
+  Studio51 Solutions standard this repo adheres to and links the docs; all
+  prose lives in `docs/`, each section in its own file.
 
 ### Comments & documentation
 
-Comments are part of the standard — treat them as required, not optional.
+Comments are part of the standard; treat them as required, not optional.
 
 - **Document every public method, class, module, and constant** with a comment
   block directly above it: a short sentence on what it is/does, then a description
@@ -41,7 +79,7 @@ Comments are part of the standard — treat them as required, not optional.
 - **Separate the prose from the parameter/return tags with one blank comment line**,
   and keep a blank comment line as the last line of a class/module doc block, right
   before the declaration it documents.
-- **One sentence per line** — don't hard-wrap a single sentence across lines.
+- **One sentence per line**; don't hard-wrap a single sentence across lines.
 - **Use inline trailing comments** for accessors, struct fields, and grouped
   constants (annotate the line) rather than a comment paragraph above each.
 - **Group related members** under a short `# --- Section ---` divider comment.
@@ -58,13 +96,9 @@ See the stack section below for the exact doc-comment syntax in this repo's lang
   patch/minor releases of upstream at all times. We are a small team and don't
   have the resources to guarantee backwards compatibility; anyone who needs an
   older Ruby supported must open an issue justifying the why, with a PR
-  alongside it. Never lower `.ruby-version`, the CI matrix, or
+  alongside it. Never lower `.ruby-version` (CI reads it) or
   `required_ruby_version` without that issue.
-- Tests: `bundle exec rake` (Minitest). They need a real MySQL 8.0.30+ server
-  with two databases, `xa_primary` and `xa_tracker`, and a user holding
-  `XA_RECOVER_ADMIN`; see `docs/INSTALL.md`. Never point them at a server with
-  data you care about: they drop tables and roll back every prepared XA branch
-  they can see.
+- Tests: `bundle exec rake` (RSpec or Minitest, per the repo).
 - Lint: `bundle exec rubocop` (`-A` to auto-correct).
 - **Public API lives in `lib/`.** Keep a thin top-level entrypoint
   (`lib/<gem>.rb`) that requires the rest; everything else under `lib/<gem>/`.
@@ -80,8 +114,8 @@ developer. Lint is the source of truth: `bundle exec rubocop` (omakase + the
 `rubocop-studio51` house cops) must be clean.
 
 - **Comments are many, and they are part of the standard.** Every class/module
-  gets a narrative doc block; every method gets prose plus YARD tags — a
-  `@param` for each argument, a `@return`, and `@yieldparam` if it yields —
+  gets a narrative doc block; every method gets prose plus YARD tags: a
+  `@param` for each argument, a `@return`, and `@yieldparam` if it yields,
   including `initialize`.
 - **Comment-block shape** (`Studio51/CommentBlockTermination`): separate prose
   from `@` tag lines with one bare `#`; when a block ends in prose right above
@@ -97,15 +131,25 @@ developer. Lint is the source of truth: `bundle exec rubocop` (omakase + the
   `Layout/EmptyLinesAround{Module,Class}Body` are disabled in `.rubocop.yml` for this).
 - **Trailing inline comments on `attr_*` and grouped constants**, not a paragraph above.
 - **Hash-value shorthand (Ruby ≥ 3.1, `Style/HashSyntax` shorthand `always`):**
-  call `foo(headers:)` when a local named `headers` is in scope — never
+  call `foo(headers:)` when a local named `headers` is in scope, never
   `foo(headers: headers)`. Watch the shadowing trap: inside a method whose
   *parameter* has the same name as the reader you mean, shorthand resolves to
-  the parameter — spell those call sites out explicitly.
+  the parameter; spell those call sites out explicitly.
 - **`.freeze` string-literal constants** (`SERVICE = "authapi.v1.API".freeze`).
 - **Redact secrets in `inspect`.** Any object holding credentials (tokens,
   passwords, keys) overrides `#inspect` so consoles, logs, and error reporters
   print `[REDACTED]`, never the live value. The same goes for logging hooks:
   redact credential-bearing request fields before they reach a logger.
+
+### API client gems
+
+- **Capture real responses.** Exercise every read-only endpoint against the
+  live API and commit redacted example payloads (`docs/examples/`) plus an
+  inferred per-endpoint schema (`docs/SCHEMA.md`). Generated clients are not
+  exempt: examples prove the wire shape and are the contract for tests.
+- **Flag the unverified.** Anything reverse-engineered or guessed (field names,
+  request bodies) is marked as such in the doc comment *and* the user docs, with
+  the tool or procedure that can confirm it.
 
 ```ruby
 # frozen_string_literal: true
@@ -144,10 +188,31 @@ end
 
 ## Before you finish
 
-- [ ] Tests pass
-- [ ] Lint/format clean
+Work is not finished until it leaves nothing behind.
+
+- [ ] Tests pass; lint/format clean
 - [ ] `CHANGELOG.md` updated (if user-facing)
 - [ ] No secrets or large generated artifacts committed
-- [ ] README still accurate for any behavior you changed
-- [ ] Atomic, clearly described PR off `main`; commits verified (signed)
-- [ ] No em dashes; no AI author or `Co-Authored-By` trailer
+- [ ] README and `docs/` still accurate for any behaviour you changed
+- [ ] Every commit signed by the owner, Conventional and meaningful, with no co-author or AI attribution
+- [ ] Everything pushed to the integration branch
+- [ ] Every worktree you created removed, every local branch you created deleted
+- [ ] `git status` clean and level with the remote
+- [ ] No em dashes
+
+## This repository
+
+<!-- REPO_SECTION: kept as-is by `npx @studio51/create update`. State here
+anything this repo does differently from the conventions above, such as a
+different target branch or a release step, plus anything else specific to it. -->
+
+- **Pull requests.** Work goes on a branch and into a pull request aimed straight at
+  `main`, which Vlad reviews and merges.
+- **The README is a full one,** with the overview, examples and guarantees, because it is
+  what people read on RubyGems and GitHub. So `standards.yml` leaves out the README check.
+- **Tests need a real MySQL** (8.0.30 or later) with two databases, `xa_primary` and
+  `xa_tracker`, and a user holding `XA_RECOVER_ADMIN`: see `docs/INSTALL.md`. Never point
+  them at a server with data you care about: they drop tables and roll back every prepared
+  XA branch they can see.
+
+<!-- /REPO_SECTION -->
