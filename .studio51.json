@@ -1,0 +1,13 @@
+{
+  "owner": "studio51",
+  "name": "activerecord-xa",
+  "title": "ActiveRecord::XA",
+  "tagline": "Atomic transactions across multiple MySQL databases for Active Record.",
+  "description": "Runs Active Record transactions on several MySQL databases as one, with XA two-phase commit, so every database commits or none does.",
+  "type": "gem",
+  "stack": "ruby-gem",
+  "addons": [],
+  "license": "MIT",
+  "visibility": "public",
+  "standard": "api-gem"
+}
